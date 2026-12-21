@@ -13,7 +13,7 @@ ACCOUNT_NAME = "HA NGOC TIEN"
 PRODUCTS = {
     "1": {
         "name": "iPhone 8 64GB (Full chức năng)",
-        "price": 1300000,
+        "price": 1300,
         "desc": "Máy nguyên bản, đầy đủ chức năng, vân tay nhạy."
     }
 }
