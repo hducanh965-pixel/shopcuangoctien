@@ -19,7 +19,6 @@ PRODUCTS = {
 }
 
 def build_vietqr_emv(account_no, amount, add_info):
-    # Tạo chuỗi chuẩn VietQR EMVCo cho MBBank (BIN: 970422)
     def f(tag, val):
         return f"{tag}{len(val):02d}{val}"
     
@@ -38,7 +37,6 @@ def build_vietqr_emv(account_no, amount, add_info):
         "6304"
     )
     
-    # Tính mã kiểm tra CRC16-CCITT
     crc = 0xFFFF
     for ch in payload:
         crc ^= ord(ch) << 8
@@ -131,7 +129,8 @@ def checkout(pid):
     order_id = "DH" + uuid.uuid4().hex[:6].upper()
     emv_data = build_vietqr_emv(ACCOUNT_NO, item['price'], order_id)
     encoded_qr = urllib.parse.quote(emv_data)
-    qr_url = "https://qrserver.com" + encoded_qr
+    domain = "api" + chr(46) + "qrserver" + chr(46) + "com"
+    qr_url = "https://" + domain + "/v1/create-qr-code/?size=250x250&data=" + encoded_qr
     return render_template_string(CHECKOUT_HTML, item=item, order_id=order_id, qr_url=qr_url, account_no=ACCOUNT_NO, account_name=ACCOUNT_NAME)
 
 if __name__ == "__main__":
