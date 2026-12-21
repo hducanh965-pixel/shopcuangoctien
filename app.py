@@ -24,12 +24,12 @@ PRODUCTS = {
     },
     "2": {
         "name": "iPhone XS 64GB Quốc Tế",
-        "price": 3200000,
+        "price": 2200000,
         "desc": "Màn hình OLED sắc nét, Face ID nhạy, ngoại hình đẹp, pin tốt."
     },
     "3": {
         "name": "Cáp Sạc Nhanh iPhone Chính Hãng",
-        "price": 150000,
+        "price": 100000,
         "desc": "Sạc nhanh ổn định, không nóng máy, bảo hành 6 tháng."
     }
 }
