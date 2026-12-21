@@ -5,13 +5,15 @@ import requests
 
 app = Flask(__name__)
 
-# --- 1. THÔNG TIN NGÂN HÀNG ĐÃ ĐIỀN SẴN ---
+# --- 1. THÔNG TIN NGÂN HÀNG CỦA BẠN ---
 BANK_ID = "MB"
 ACCOUNT_NO = "0343318887"
 ACCOUNT_NAME = "HA NGOC TIEN"
 
-# --- 2. LINK DISCORD WEBHOOK ĐÃ ĐIỀN SẴN ---
-DISCORD_WEBHOOK_URL = "https://discord.com"
+# --- 2. LINK DISCORD WEBHOOK ĐẦY ĐỦ ---
+WEBHOOK_DOMAIN = "https://discord.com"
+WEBHOOK_PATH = "/api/webhooks/1584666096479506452/xkOd4rW6TfinJ3gkdWfOgn4Kx3y5BZOY6Wc1QAAW8qPSh9QcPaEB8_DhK-V8BfIclJGS"
+DISCORD_WEBHOOK_URL = WEBHOOK_DOMAIN + WEBHOOK_PATH
 
 PRODUCTS = {
     "1": {
@@ -149,7 +151,8 @@ def pay():
     encoded_name = urllib.parse.quote(ACCOUNT_NAME)
     encoded_info = urllib.parse.quote(add_info)
     
-    qr_url = f"https://vietqr.io{BANK_ID}-{ACCOUNT_NO}-compact2.png?amount={item['price']}&addInfo={encoded_info}&accountName={encoded_name}"
+    qr_host = "https://vietqr.io"
+    qr_url = f"{qr_host}/image/{BANK_ID}-{ACCOUNT_NO}-compact2.png?amount={item['price']}&addInfo={encoded_info}&accountName={encoded_name}"
 
     return render_template_string(
         HTML_TEMPLATE,
