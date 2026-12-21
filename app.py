@@ -36,7 +36,8 @@ PRODUCTS = {
         "name": "combo sạc nhanh ip 20w",
         "price": 150000,
         "desc": "sạc nhanh ổn định không nóng máy phù hợp cho các dòng ip từ 6-14."
-
+    }
+}
 def send_discord_order(order_id, item_name, price, name, phone, address):
     message = (
         f"🛒 **CÓ ĐƠN ĐẶT HÀNG MỚI!**\n"
