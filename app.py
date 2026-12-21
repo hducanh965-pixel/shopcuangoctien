@@ -1,137 +1,166 @@
-from flask import Flask, render_template_string
+from flask import Flask, render_template_string, request
 import uuid
 import urllib.parse
+import requests
 
 app = Flask(__name__)
 
-# --- THÔNG TIN NGÂN HÀNG CỦA BẠN ---
+# --- 1. THÔNG TIN NGÂN HÀNG ĐÃ ĐIỀN SẴN ---
 BANK_ID = "MB"
 ACCOUNT_NO = "0343318887"
 ACCOUNT_NAME = "HA NGOC TIEN"
-# ------------------------------------
+
+# --- 2. LINK DISCORD WEBHOOK ĐÃ ĐIỀN SẴN ---
+DISCORD_WEBHOOK_URL = "https://discord.com"
 
 PRODUCTS = {
     "1": {
         "name": "iPhone 8 64GB (Full chức năng)",
-        "price": 2000,
-        "desc": "Máy nguyên bản, đầy đủ chức năng, vân tay nhạy."
+        "price": 1300000,
+        "desc": "Máy nguyên bản, đầy đủ mọi chức năng, vân tay nhạy, bản quốc tế 64GB."
     }
 }
 
-def build_vietqr_emv(account_no, amount, add_info):
-    def f(tag, val):
-        return f"{tag}{len(val):02d}{val}"
-    
-    bank_info = f("00", "970422") + f("01", account_no)
-    merchant_acc = f("00", "A000000727") + f("01", bank_info) + f("02", "QRIBFTTA")
-    add_data = f("08", add_info)
-    
-    payload = (
-        f("00", "01") +
-        f("01", "12") +
-        f("38", merchant_acc) +
-        f("53", "704") +
-        f("54", str(amount)) +
-        f("58", "VN") +
-        f("62", add_data) +
-        "6304"
+def send_discord_order(order_id, item_name, price, name, phone, address):
+    message = (
+        f"🛒 **CÓ ĐƠN ĐẶT HÀNG MỚI!**\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"📦 **Mã đơn:** `{order_id}`\n"
+        f"📱 **Sản phẩm:** {item_name}\n"
+        f"💰 **Giá tiền:** {price:,} VNĐ\n"
+        f"👤 **Khách hàng:** {name}\n"
+        f"📞 **SĐT:** `{phone}`\n"
+        f"📍 **Địa chỉ:** {address}\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"⏳ *Chờ khách quét mã QR thanh toán...*"
     )
+    try:
+        requests.post(DISCORD_WEBHOOK_URL, json={"content": message}, timeout=5)
+    except Exception as e:
+        print("Lỗi gửi Discord:", e)
+
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop Của Ngọc Tiến</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 450px; margin: auto; background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #1a1a1a; margin-top: 0; }
+        .card { border: 1px solid #e0e0e0; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+        .price { color: #e53935; font-weight: bold; font-size: 20px; margin: 10px 0; }
+        .btn { display: block; width: 100%; box-sizing: border-box; padding: 12px; background: #007aff; color: white; text-align: center; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 16px; border: none; cursor: pointer; }
+        .form-group { margin-bottom: 12px; text-align: left; }
+        .form-group label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 5px; }
+        .form-group input, .form-group textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; font-family: inherit; }
+        .qr-box { text-align: center; margin-top: 10px; padding: 15px; background: #f9f9fb; border-radius: 12px; }
+        .info-box { text-align: left; background: #fff; padding: 12px; border-radius: 8px; border: 1px dashed #ccc; margin: 12px 0; font-size: 14px; line-height: 1.6; }
+        img { max-width: 100%; border-radius: 8px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>SHOP CỦA NGỌC TIẾN</h2>
+
+        {% if step == 'list' %}
+            {% for id, item in products.items() %}
+            <div class="card">
+                <h3 style="margin-top:0;">{{ item.name }}</h3>
+                <p style="color:#666; font-size:14px; line-height: 1.5;">{{ item.desc }}</p>
+                <div class="price">{{ "{:,}".format(item.price) }} VNĐ</div>
+                <a href="/checkout?id={{ id }}" class="btn">Đặt Mua Ngay</a>
+            </div>
+            {% endfor %}
+
+        {% elif step == 'checkout' %}
+            <div class="card">
+                <h3 style="margin-top:0;">THÔNG TIN GIAO HÀNG</h3>
+                <p style="font-size:14px; color:#555;">Sản phẩm: <b>{{ selected_item.name }}</b> - <b style="color:#e53935;">{{ "{:,}".format(selected_item.price) }} VNĐ</b></p>
+                <form action="/pay" method="POST">
+                    <input type="hidden" name="prod_id" value="{{ prod_id }}">
+                    <div class="form-group">
+                        <label>Họ và tên người nhận *</label>
+                        <input type="text" name="customer_name" required placeholder="Nhập họ tên của bạn...">
+                    </div>
+                    <div class="form-group">
+                        <label>Số điện thoại liên hệ *</label>
+                        <input type="tel" name="customer_phone" required placeholder="Nhập số điện thoại...">
+                    </div>
+                    <div class="form-group">
+                        <label>Địa chỉ nhận hàng chi tiết *</label>
+                        <textarea name="customer_address" rows="3" required placeholder="Số nhà, thôn/xóm, xã/phường, quận/huyện, tỉnh/thành phố..."></textarea>
+                    </div>
+                    <button type="submit" class="btn">Tiếp Tục Thanh Toán</button>
+                </form>
+                <a href="/" class="btn" style="background: #666; margin-top: 10px;">Quay lại</a>
+            </div>
+
+        {% elif step == 'pay' %}
+            <div class="qr-box">
+                <h3 style="margin-top:0; color:#2e7d32;">ĐÃ TẠO ĐƠN HÀNG</h3>
+                <div class="info-box">
+                    <b>Mã đơn hàng:</b> {{ order_id }}<br>
+                    <b>Người nhận:</b> {{ customer_name }}<br>
+                    <b>Số điện thoại:</b> {{ customer_phone }}<br>
+                    <b>Địa chỉ:</b> {{ customer_address }}
+                </div>
+                <p>Số tiền cần thanh toán: <b style="color:red; font-size:18px;">{{ "{:,}".format(selected_item.price) }} VNĐ</b></p>
+                <img src="{{ qr_url }}" alt="Mã QR Thanh Toán">
+                <p style="font-size: 13px; color: #555;">Quét mã QR để chuyển khoản (Nội dung CK tự động điền: <b>{{ order_id }} - {{ customer_phone }}</b>). Chụp lại màn hình sau khi chuyển khoản thành công để shop xác nhận gửi hàng.</p>
+                <a href="/" class="btn" style="background: #666; margin-top: 10px;">Về Trang Chủ</a>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
+"""
+
+@app.route('/')
+def index():
+    return render_template_string(HTML_TEMPLATE, step='list', products=PRODUCTS)
+
+@app.route('/checkout')
+def checkout():
+    prod_id = request.args.get('id')
+    item = PRODUCTS.get(prod_id)
+    if not item:
+        return "Sản phẩm không tồn tại", 404
+    return render_template_string(HTML_TEMPLATE, step='checkout', prod_id=prod_id, selected_item=item)
+
+@app.route('/pay', methods=['POST'])
+def pay():
+    prod_id = request.form.get('prod_id')
+    item = PRODUCTS.get(prod_id)
+    if not item:
+        return "Sản phẩm không tồn tại", 404
+
+    customer_name = request.form.get('customer_name', '').strip()
+    customer_phone = request.form.get('customer_phone', '').strip()
+    customer_address = request.form.get('customer_address', '').strip()
+
+    order_id = "DH" + str(uuid.uuid4().hex[:5]).upper()
     
-    crc = 0xFFFF
-    for ch in payload:
-        crc ^= ord(ch) << 8
-        for _ in range(8):
-            if crc & 0x8000:
-                crc = (crc << 1) ^ 0x1021
-            else:
-                crc <<= 1
-            crc &= 0xFFFF
-    return payload + f"{crc:04X}"
+    send_discord_order(order_id, item['name'], item['price'], customer_name, customer_phone, customer_address)
+    
+    add_info = f"{order_id} {customer_phone}"
+    encoded_name = urllib.parse.quote(ACCOUNT_NAME)
+    encoded_info = urllib.parse.quote(add_info)
+    
+    qr_url = f"https://vietqr.io{BANK_ID}-{ACCOUNT_NO}-compact2.png?amount={item['price']}&addInfo={encoded_info}&accountName={encoded_name}"
 
-HOME_HTML = """
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SHOP CỦA NGỌC TIẾN</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; display: flex; justify-content: center; }
-        .container { max-width: 450px; width: 100%; background: #fff; padding: 25px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); text-align: center; }
-        h1 { color: #222; font-size: 24px; margin-bottom: 20px; }
-        .card { border: 1px solid #eee; border-radius: 12px; padding: 20px; margin-bottom: 15px; background: #fafafa; }
-        .price { color: #e53935; font-size: 20px; font-weight: bold; margin: 10px 0; }
-        .btn { display: inline-block; width: 100%; padding: 14px 0; background: #2e7d32; color: #fff; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 16px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>SHOP CỦA NGỌC TIẾN</h1>
-        {% for pid, item in products.items() %}
-        <div class="card">
-            <h2>{{ item.name }}</h2>
-            <p style="color: #555;">{{ item.desc }}</p>
-            <div class="price">{{ "{:,}".format(item.price) }} VNĐ</div>
-            <a href="/checkout/{{ pid }}" class="btn">Mua ngay</a>
-        </div>
-        {% endfor %}
-    </div>
-</body>
-</html>
-"""
+    return render_template_string(
+        HTML_TEMPLATE,
+        step='pay',
+        selected_item=item,
+        order_id=order_id,
+        customer_name=customer_name,
+        customer_phone=customer_phone,
+        customer_address=customer_address,
+        qr_url=qr_url
+    )
 
-CHECKOUT_HTML = """
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thanh toán - SHOP CỦA NGỌC TIẾN</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; display: flex; justify-content: center; }
-        .container { max-width: 450px; width: 100%; background: #fff; padding: 25px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); text-align: center; }
-        h1 { color: #222; font-size: 24px; margin-bottom: 10px; }
-        h2 { color: #333; font-size: 18px; margin-bottom: 20px; }
-        .box { background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; }
-        .amount { color: #e53935; font-weight: bold; font-size: 18px; }
-        .qr-img { width: 240px; height: 240px; margin: 15px auto; display: block; border-radius: 10px; border: 1px solid #ddd; background: #fff; padding: 10px; }
-        .note { font-size: 13px; color: #666; line-height: 1.5; margin: 15px 0; }
-        .btn-back { display: block; width: 100%; padding: 14px 0; background: #5a5255; color: #fff; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 16px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>SHOP CỦA NGỌC TIẾN</h1>
-        <div class="box">
-            <h2>THANH TOÁN ĐƠN HÀNG</h2>
-            <p>Sản phẩm: <strong>{{ item.name }}</strong></p>
-            <p>Số tiền: <span class="amount">{{ "{:,}".format(item.price) }} VNĐ</span></p>
-            <p>Nội dung CK: <strong>{{ order_id }}</strong></p>
-            <p style="font-size: 14px; color: #444;">MBBank: <strong>{{ account_no }}</strong> - {{ account_name }}</p>
-            
-            <img src="{{ qr_url }}" alt="Mã QR Thanh Toán" class="qr-img">
-            
-            <p class="note">Mở App Ngân hàng bất kỳ để quét mã. Hệ thống đã tự điền sẵn {{ "{:,}".format(item.price) }}đ và mã đơn hàng.</p>
-            <a href="/" class="btn-back">Quay lại</a>
-        </div>
-    </div>
-</body>
-</html>
-"""
-
-@app.route("/")
-def home():
-    return render_template_string(HOME_HTML, products=PRODUCTS)
-
-@app.route("/checkout/<pid>")
-def checkout(pid):
-    item = PRODUCTS.get(pid, PRODUCTS["1"])
-    order_id = "DH" + uuid.uuid4().hex[:6].upper()
-    emv_data = build_vietqr_emv(ACCOUNT_NO, item['price'], order_id)
-    encoded_qr = urllib.parse.quote(emv_data)
-    domain = "api" + chr(46) + "qrserver" + chr(46) + "com"
-    qr_url = "https://" + domain + "/v1/create-qr-code/?size=250x250&data=" + encoded_qr
-    return render_template_string(CHECKOUT_HTML, item=item, order_id=order_id, qr_url=qr_url, account_no=ACCOUNT_NO, account_name=ACCOUNT_NAME)
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000)
