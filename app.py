@@ -18,6 +18,38 @@ PRODUCTS = {
     }
 }
 
+def build_vietqr_emv(account_no, amount, add_info):
+    # Tạo chuỗi chuẩn VietQR EMVCo cho MBBank (BIN: 970422)
+    def f(tag, val):
+        return f"{tag}{len(val):02d}{val}"
+    
+    bank_info = f("00", "970422") + f("01", account_no)
+    merchant_acc = f("00", "A000000727") + f("01", bank_info) + f("02", "QRIBFTTA")
+    add_data = f("08", add_info)
+    
+    payload = (
+        f("00", "01") +
+        f("01", "12") +
+        f("38", merchant_acc) +
+        f("53", "704") +
+        f("54", str(amount)) +
+        f("58", "VN") +
+        f("62", add_data) +
+        "6304"
+    )
+    
+    # Tính mã kiểm tra CRC16-CCITT
+    crc = 0xFFFF
+    for ch in payload:
+        crc ^= ord(ch) << 8
+        for _ in range(8):
+            if crc & 0x8000:
+                crc = (crc << 1) ^ 0x1021
+            else:
+                crc <<= 1
+            crc &= 0xFFFF
+    return payload + f"{crc:04X}"
+
 HOME_HTML = """
 <!DOCTYPE html>
 <html lang="vi">
@@ -64,7 +96,7 @@ CHECKOUT_HTML = """
         h2 { color: #333; font-size: 18px; margin-bottom: 20px; }
         .box { background: #f8f9fa; padding: 20px; border-radius: 12px; border: 1px solid #e9ecef; }
         .amount { color: #e53935; font-weight: bold; font-size: 18px; }
-        .qr-img { width: 260px; max-width: 100%; height: auto; margin: 15px auto; display: block; border-radius: 10px; border: 1px solid #ddd; }
+        .qr-img { width: 240px; height: 240px; margin: 15px auto; display: block; border-radius: 10px; border: 1px solid #ddd; background: #fff; padding: 10px; }
         .note { font-size: 13px; color: #666; line-height: 1.5; margin: 15px 0; }
         .btn-back { display: block; width: 100%; padding: 14px 0; background: #5a5255; color: #fff; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 16px; }
     </style>
@@ -77,6 +109,7 @@ CHECKOUT_HTML = """
             <p>Sản phẩm: <strong>{{ item.name }}</strong></p>
             <p>Số tiền: <span class="amount">{{ "{:,}".format(item.price) }} VNĐ</span></p>
             <p>Nội dung CK: <strong>{{ order_id }}</strong></p>
+            <p style="font-size: 14px; color: #444;">MBBank: <strong>{{ account_no }}</strong> - {{ account_name }}</p>
             
             <img src="{{ qr_url }}" alt="Mã QR Thanh Toán" class="qr-img">
             
@@ -96,9 +129,10 @@ def home():
 def checkout(pid):
     item = PRODUCTS.get(pid, PRODUCTS["1"])
     order_id = "DH" + uuid.uuid4().hex[:6].upper()
-    encoded_name = urllib.parse.quote(ACCOUNT_NAME)
-    qr_url = f"https://vietqr.io{BANK_ID}-{ACCOUNT_NO}-compact2.png?amount={item['price']}&addInfo={order_id}&accountName={encoded_name}"
-    return render_template_string(CHECKOUT_HTML, item=item, order_id=order_id, qr_url=qr_url)
+    emv_data = build_vietqr_emv(ACCOUNT_NO, item['price'], order_id)
+    encoded_qr = urllib.parse.quote(emv_data)
+    qr_url = "https://qrserver.com" + encoded_qr
+    return render_template_string(CHECKOUT_HTML, item=item, order_id=order_id, qr_url=qr_url, account_no=ACCOUNT_NO, account_name=ACCOUNT_NAME)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
