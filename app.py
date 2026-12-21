@@ -15,11 +15,22 @@ WEBHOOK_DOMAIN = "https://discord.com"
 WEBHOOK_PATH = "/api/webhooks/1584666096479506452/xkOd4rW6TfinJ3gkdWfOgn4Kx3y5BZOY6Wc1QAAW8qPSh9QcPaEB8_DhK-V8BfIclJGS"
 DISCORD_WEBHOOK_URL = WEBHOOK_DOMAIN + WEBHOOK_PATH
 
+# --- 3. DANH SÁCH SẢN PHẨM CỦA SHOP ---
 PRODUCTS = {
     "1": {
         "name": "iPhone 8 64GB (Full chức năng)",
         "price": 1300000,
         "desc": "Máy nguyên bản, đầy đủ mọi chức năng, vân tay nhạy, bản quốc tế 64GB."
+    },
+    "2": {
+        "name": "iPhone XS 64GB Quốc Tế",
+        "price": 3200000,
+        "desc": "Màn hình OLED sắc nét, Face ID nhạy, ngoại hình đẹp, pin tốt."
+    },
+    "3": {
+        "name": "Cáp Sạc Nhanh iPhone Chính Hãng",
+        "price": 150000,
+        "desc": "Sạc nhanh ổn định, không nóng máy, bảo hành 6 tháng."
     }
 }
 
