@@ -15,7 +15,7 @@ WEBHOOK_DOMAIN = "https://discord.com"
 WEBHOOK_PATH = "/api/webhooks/1584666096479506452/xkOd4rW6TfinJ3gkdWfOgn4Kx3y5BZOY6Wc1QAAW8qPSh9QcPaEB8_DhK-V8BfIclJGS"
 DISCORD_WEBHOOK_URL = WEBHOOK_DOMAIN + WEBHOOK_PATH
 
-# --- 3. DANH SÁCH SẢN PHẨM CỦA SHOP ---
+# --- 3. DANH SÁCH 4 SẢN PHẨM CỦA SHOP ---
 PRODUCTS = {
     "1": {
         "name": "iPhone 8 64GB (Full chức năng)",
@@ -33,14 +33,15 @@ PRODUCTS = {
         "desc": "Sạc nhanh ổn định, không nóng máy, bảo hành 6 tháng."
     },
     "4": {
-        "name": "combo sạc nhanh ip 20w",
+        "name": "Combo sạc nhanh ip 20w",
         "price": 150000,
-        "desc": "sạc nhanh ổn định không nóng máy phù hợp cho các dòng ip từ 6-14."
-    },
+        "desc": "Sạc nhanh ổn định không nóng máy phù hợp cho các dòng ip từ 6-14."
+    }
 }
+
 def send_discord_order(order_id, item_name, price, name, phone, address):
     message = (
-        f"🛒 **CÓ ĐƠN ĐẶT HÀNG MỚI!**\n"
+        f"🛒 **CÓ ĐƠN ĐẶT HÀNG MỚI (ĐỒ CÔNG NGHỆ CŨ)!**\n"
         f"━━━━━━━━━━━━━━━━━━\n"
         f"📦 **Mã đơn:** `{order_id}`\n"
         f"📱 **Sản phẩm:** {item_name}\n"
@@ -62,7 +63,7 @@ HTML_TEMPLATE = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shop Của Ngọc Tiến</title>
+    <title>Đồ Công Nghệ Cũ</title>
     <style>
         body { font-family: -apple-system, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; color: #333; }
         .container { max-width: 450px; margin: auto; background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
@@ -80,7 +81,7 @@ HTML_TEMPLATE = """
 </head>
 <body>
     <div class="container">
-        <h2>SHOP CỦA NGỌC TIẾN</h2>
+        <h2>ĐỒ CÔNG NGHỆ CŨ</h2>
 
         {% if step == 'list' %}
             {% for id, item in products.items() %}
